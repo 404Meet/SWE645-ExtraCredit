@@ -1,0 +1,39 @@
+# Meet Popat
+# Configurable Docker images, replicas, and service ports.
+
+frontend:
+  replicaCount: 1
+
+  image:
+    repository: 404meet/swe645-frontend
+    tag: "extra-v1"
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 80
+    nodePort: 30081
+
+backend:
+  replicaCount: 1
+
+  image:
+    repository: 404meet/swe645-backend
+    tag: "extra-v1"
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 8000
+
+database:
+  existingSecret: survey-db
+
+agent:
+  image:
+    repository: 404meet/swe645-agent
+    tag: "extra-v2"
+    pullPolicy: IfNotPresent
+  existingSecret: survey-llm
+  model: "gpt-4o"
+  baseURL: "https://apim-n1ai-use-gmun1.azure-api.net/openai/deployments/gpt-4o"
+  apiKeyHeader: "api-key"
+  apiVersion: "2024-10-21"

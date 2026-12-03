@@ -1,0 +1,40 @@
+services:
+  survey-backend:
+    build: {context: ./backend, dockerfile: dockerfile}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/surveys.db}
+    volumes:
+      - survey-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  survey-agent:
+    build: {context: ./agent, dockerfile: dockerfile}
+    environment:
+      MCP_URL: http://survey-backend:8000/mcp/
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env}
+      LLM_MODEL: ${LLM_MODEL:?Set LLM_MODEL in .env}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY_HEADER: ${LLM_API_KEY_HEADER:-}
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      survey-backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  survey-frontend:
+    build: {context: ./frontend, dockerfile: dockerfile}
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      survey-backend: {condition: service_healthy}
+      survey-agent: {condition: service_healthy}
+volumes:
+  survey-data:

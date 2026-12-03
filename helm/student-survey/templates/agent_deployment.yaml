@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: survey-agent
+spec:
+  replicas: 1 # In-memory per-session checkpointer; use a shared store before scaling.
+  selector:
+    matchLabels:
+      app: survey-agent
+  template:
+    metadata:
+      labels:
+        app: survey-agent
+    spec:
+      containers:
+        - name: agent
+          image: "{{ .Values.agent.image.repository }}:{{ .Values.agent.image.tag }}"
+          imagePullPolicy: {{ .Values.agent.image.pullPolicy }}
+          ports:
+            - containerPort: 8001
+          env:
+            - name: MCP_URL
+              value: "http://survey-backend:{{ .Values.backend.service.port }}/mcp/"
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.agent.existingSecret }}
+                  key: OPENAI_API_KEY
+            - name: LLM_MODEL
+              value: {{ required "Set agent.model to your provider's model ID" .Values.agent.model | quote }}
+            - name: LLM_BASE_URL
+              value: {{ .Values.agent.baseURL | quote }}
+            - name: LLM_API_KEY_HEADER
+              value: {{ .Values.agent.apiKeyHeader | quote }}
+            - name: LLM_API_VERSION
+              value: {{ .Values.agent.apiVersion | quote }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 20

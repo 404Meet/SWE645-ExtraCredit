@@ -1,0 +1,5 @@
+Check the three pods:
+  kubectl -n {{ .Release.Namespace }} get pods,svc
+Open the UI through a local port-forward:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/survey-frontend 8080:{{ .Values.frontend.service.port }}
+  http://localhost:8080/assistant
